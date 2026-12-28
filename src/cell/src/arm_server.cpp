@@ -28,6 +28,9 @@ class ArmServer : public rclcpp::Node {
  public:
   ArmServer() : Node("arm_server") {
     group_ = create_callback_group(rclcpp::CallbackGroupType::Reentrant);
+    // One request at a time. With several threads, a request for the result can overtake the goal
+    // that it belongs to, and the client gets "unknown" as its answer.
+    requests_ = create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
     description_ = create_subscription<std_msgs::msg::String>(
         "/robot_description", rclcpp::QoS(1).transient_local(),
         [this](std_msgs::msg::String::ConstSharedPtr m) { model(m->data); });
@@ -60,7 +63,7 @@ class ArmServer : public rclcpp::Node {
         },
         [](std::shared_ptr<Goal>) { return rclcpp_action::CancelResponse::ACCEPT; },
         [this](std::shared_ptr<Goal> g) { std::thread([this, g] { run(g); }).detach(); },
-        rcl_action_server_get_default_options(), group_);
+        rcl_action_server_get_default_options(), requests_);
     RCLCPP_INFO(get_logger(), "ready");
   }
 
@@ -153,7 +156,7 @@ class ArmServer : public rclcpp::Node {
   std::mutex mutex_;
   KDL::Chain chain_;
   std::map<std::string, double> now_;
-  rclcpp::CallbackGroup::SharedPtr group_;
+  rclcpp::CallbackGroup::SharedPtr group_, requests_;
   rclcpp::Subscription<std_msgs::msg::String>::SharedPtr description_;
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joints_;
   rclcpp_action::Client<Follow>::SharedPtr controller_;

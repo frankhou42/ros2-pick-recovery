@@ -53,6 +53,8 @@ class Task : public rclcpp::Node {
     recovery_ = declare_parameter("recovery", true);
     bin_ = {declare_parameter("bin_x", 0.35), declare_parameter("bin_y", 0.42)};
     group_ = create_callback_group(rclcpp::CallbackGroupType::Reentrant);
+    // One request at a time; see arm_server.cpp.
+    requests_ = create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
     rclcpp::SubscriptionOptions o;
     o.callback_group = group_;
     health_ = create_subscription<cell_interfaces::msg::Health>(
@@ -83,7 +85,7 @@ class Task : public rclcpp::Node {
         },
         [](std::shared_ptr<Goal>) { return rclcpp_action::CancelResponse::ACCEPT; },
         [this](std::shared_ptr<Goal> g) { std::thread([this, g] { run(g); }).detach(); },
-        rcl_action_server_get_default_options(), group_);
+        rcl_action_server_get_default_options(), requests_);
   }
 
  private:
@@ -212,7 +214,7 @@ class Task : public rclcpp::Node {
     why = "the move ended with code " + std::to_string(static_cast<int>(r.code)) +
           (r.result && !r.result->why.empty() ? ": " + r.result->why : "");
     RCLCPP_WARN(get_logger(), "%s", why.c_str());
-    // An unknown state isn't an answer. Going to the same point again does no harm.
+    // A new server doesn't know the goal that the old one accepted.
     return r.code == rclcpp_action::ResultCode::UNKNOWN ? Problem::server : Problem::refused;
   }
 
@@ -298,7 +300,7 @@ class Task : public rclcpp::Node {
   std::shared_ptr<Goal> goal_;
   PickPlace::Result::SharedPtr result_;
   PickPlace::Feedback feedback_;
-  rclcpp::CallbackGroup::SharedPtr group_;
+  rclcpp::CallbackGroup::SharedPtr group_, requests_;
   rclcpp::Subscription<cell_interfaces::msg::Health>::SharedPtr health_;
   rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr block_;
   rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr holding_;
