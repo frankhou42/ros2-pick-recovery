@@ -1,0 +1,11 @@
+{
+  "started": "2026-12-28T08:26:23+00:00",
+  "finished": "2026-12-28T08:51:26+00:00",
+  "commit": "5ea8c7937346d236874fc2657afecf45abce9ba2",
+  "seed": 2026,
+  "trials_per_mode": 60,
+  "can": "vcan0",
+  "trials_without_their_fault": [],
+  "cell_started_again": [],
+  "cpus": 4
+}
