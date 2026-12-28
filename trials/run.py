@@ -45,7 +45,14 @@ def table(rows: dict[str, list[dict]]) -> str:
         t = [x["recovery_seconds"] for x in r if x["recoveries"] and x["in_bin"]]
         return f"{statistics.median(t):.1f} / {max(t):.1f} s" if t else "–"
 
-    line("Time lost to a recovered fault, median / longest", times)
+    line("Time lost to a recovered fault, as the task reports it, median / longest", times)
+
+    def longer(r):  # the same from outside: the whole trial against the trials without a fault
+        usual = statistics.median(x["took"] for x in r if x["kind"] == "none")
+        t = [x["took"] - usual for x in r if x["kind"] != "none" and x["in_bin"] and x["recoveries"]]
+        return f"{statistics.median(t):.1f} / {max(t):.1f} s" if t else "–"
+
+    line("Whole trial longer than one without a fault, median / longest", longer)
     return "\n".join(out) + "\n"
 
 

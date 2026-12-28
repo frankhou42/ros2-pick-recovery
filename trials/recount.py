@@ -27,4 +27,8 @@ for mode in ("none", "recovery"):
         count["fault never happened"] += not r["fault_happened"]
     plans[mode] = [(r["trial"], r["kind"], r.get("step"), r.get("after"), r.get("seconds"), r["block"]) for r in mine]
     print(mode, dict(count))
+    usual = sorted(r["took"] for r in mine if r["kind"] == "none")
+    lost = sorted(r["recovery_seconds"] for r in mine if r["recoveries"] and r["in_bin"])
+    print("  took without a fault:", usual[0], "to", usual[-1], "s; recoveries that ended in the bin:", len(lost),
+          "; seconds lost:", lost)
 print("same faults in both modes:", plans["none"] == plans["recovery"])

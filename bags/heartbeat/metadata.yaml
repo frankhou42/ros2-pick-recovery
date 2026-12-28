@@ -2,14 +2,14 @@ rosbag2_bagfile_information:
   version: 9
   storage_identifier: mcap
   duration:
-    nanoseconds: 12900000000
+    nanoseconds: 13102000000
   starting_time:
-    nanoseconds_since_epoch: 32250000000
-  message_count: 1826
+    nanoseconds_since_epoch: 32098000000
+  message_count: 1842
   topics_with_message_count:
     - topic_metadata:
-        name: /fault
-        type: cell_interfaces/msg/Fault
+        name: /block/sensed
+        type: geometry_msgs/msg/PoseStamped
         serialization_format: cdr
         offered_qos_profiles:
           - history: unknown
@@ -27,6 +27,13 @@ rosbag2_bagfile_information:
               sec: 9223372036
               nsec: 854775807
             avoid_ros_namespace_conventions: false
+        type_description_hash: RIHS01_10f3786d7d40fd2b54367835614bff85d4ad3b5dab62bf8bca0cc232d73b4cd8
+      message_count: 256
+    - topic_metadata:
+        name: /cup/holding
+        type: std_msgs/msg/Bool
+        serialization_format: cdr
+        offered_qos_profiles:
           - history: unknown
             depth: 0
             reliability: reliable
@@ -42,8 +49,8 @@ rosbag2_bagfile_information:
               sec: 9223372036
               nsec: 854775807
             avoid_ros_namespace_conventions: false
-        type_description_hash: RIHS01_930aed036320e201d5f81f979ba56d11a959cc93b8c34a200173201441031179
-      message_count: 4
+        type_description_hash: RIHS01_feb91e995ff9ebd09c0cb3d2aed18b11077585839fb5db80193b62d74528f6c9
+      message_count: 255
     - topic_metadata:
         name: /task/step
         type: std_msgs/msg/String
@@ -67,8 +74,8 @@ rosbag2_bagfile_information:
         type_description_hash: RIHS01_df668c740482bbd48fb39d76a70dfd4bd59db1288021743503259e948f6b1a18
       message_count: 11
     - topic_metadata:
-        name: /cup/holding
-        type: std_msgs/msg/Bool
+        name: /fault
+        type: cell_interfaces/msg/Fault
         serialization_format: cdr
         offered_qos_profiles:
           - history: unknown
@@ -86,8 +93,8 @@ rosbag2_bagfile_information:
               sec: 9223372036
               nsec: 854775807
             avoid_ros_namespace_conventions: false
-        type_description_hash: RIHS01_feb91e995ff9ebd09c0cb3d2aed18b11077585839fb5db80193b62d74528f6c9
-      message_count: 259
+        type_description_hash: RIHS01_930aed036320e201d5f81f979ba56d11a959cc93b8c34a200173201441031179
+      message_count: 4
     - topic_metadata:
         name: /can/frames
         type: cell_interfaces/msg/CanFrame
@@ -109,29 +116,7 @@ rosbag2_bagfile_information:
               nsec: 854775807
             avoid_ros_namespace_conventions: false
         type_description_hash: RIHS01_f6c35deba0ad6ce814d1b134d6b9cf5d3fa8cec1a2fd0f1b85a4e536dda55a17
-      message_count: 1293
-    - topic_metadata:
-        name: /block/sensed
-        type: geometry_msgs/msg/PoseStamped
-        serialization_format: cdr
-        offered_qos_profiles:
-          - history: unknown
-            depth: 0
-            reliability: reliable
-            durability: volatile
-            deadline:
-              sec: 9223372036
-              nsec: 854775807
-            lifespan:
-              sec: 9223372036
-              nsec: 854775807
-            liveliness: automatic
-            liveliness_lease_duration:
-              sec: 9223372036
-              nsec: 854775807
-            avoid_ros_namespace_conventions: false
-        type_description_hash: RIHS01_10f3786d7d40fd2b54367835614bff85d4ad3b5dab62bf8bca0cc232d73b4cd8
-      message_count: 259
+      message_count: 1316
   compression_format: ""
   compression_mode: ""
   relative_file_paths:
@@ -139,9 +124,9 @@ rosbag2_bagfile_information:
   files:
     - path: heartbeat_0.mcap
       starting_time:
-        nanoseconds_since_epoch: 32250000000
+        nanoseconds_since_epoch: 32098000000
       duration:
-        nanoseconds: 12900000000
-      message_count: 1826
+        nanoseconds: 13102000000
+      message_count: 1842
   custom_data: ~
   ros_distro: jazzy
