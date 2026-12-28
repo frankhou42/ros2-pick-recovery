@@ -46,6 +46,7 @@ def test_no_move_is_offered_before_everything_is_known():
             for p in publish:
                 p()
             executor.spin_once(timeout_sec=0.05)
+        print(f"{time.monotonic() - end + seconds:.1f} s: {'' if client.server_is_ready() else 'not '}offered")
         return client.server_is_ready()
 
     def tell_joints():
@@ -66,7 +67,7 @@ def test_no_move_is_offered_before_everything_is_known():
         ActionServer(node, FollowJointTrajectory,
                      "/joint_trajectory_controller/follow_joint_trajectory", lambda goal: None)  # fmt: skip
         server = subprocess.Popen(server.args, env={**os.environ, "ROS_DOMAIN_ID": "78"})
-        assert not offered(4, tell_joints), "offered without a clock"
+        assert not offered(10, tell_joints), "offered without a clock"
         assert offered(10, tell_joints, tell_time), "never offered"
     finally:
         server.kill()

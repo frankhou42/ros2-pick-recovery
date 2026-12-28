@@ -1,6 +1,9 @@
 # Started by hand: breaks the code in one place per job and expects the tests to fail.
 name: breakages
-on: {workflow_dispatch: {}}
+on:
+  workflow_dispatch:
+    inputs:
+      only: {type: string, default: '', description: 'one name, or empty for all'}
 permissions: {contents: read}
 jobs:
   list:
@@ -9,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - id: n
-        run: echo "names=$(python3 tests/breakages.py | jq -Rsc 'split("\n")[:-1]')" >> $GITHUB_OUTPUT
+        run: echo "names=$(python3 tests/breakages.py | grep -E "^${{ inputs.only || '.*' }}$" | jq -Rsc 'split("\n")[:-1]')" >> $GITHUB_OUTPUT
   break:
     needs: list
     runs-on: ubuntu-24.04
@@ -29,6 +32,6 @@ jobs:
         run: |
           unit=0; whole=0
           docker run --rm --init pick-recovery bash -c "colcon test --packages-select cell > /dev/null; colcon test-result" || unit=1
-          docker run --rm --init --network host pick-recovery python3 -m pytest -q tests | tee out.txt; whole=${PIPESTATUS[0]}
+          docker run --rm --init --network host pick-recovery python3 -m pytest -q -rA tests | tee out.txt; whole=${PIPESTATUS[0]}
           if [ $unit = 0 ] && [ $whole = 0 ]; then echo "::error::MISSED ${{ matrix.name }}"; exit 1; fi
           echo "CAUGHT ${{ matrix.name }}: unit tests $unit; $(grep ^FAILED out.txt | cut -d' ' -f2 | sed 's/.*:://' | tr '\n' ' ')" | tee -a $GITHUB_STEP_SUMMARY
