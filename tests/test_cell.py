@@ -3,6 +3,8 @@
 import json
 import urllib.request
 
+import pytest
+
 BLOCK = {"block": [0.45, -0.2], "lasting": False}
 
 
@@ -10,6 +12,7 @@ def trial(cell, **plan):
     r = cell.trial({**BLOCK, **plan})
     assert r["fault_happened"], r
     assert not r["unsafe"], r
+    print(r)  # pytest shows it if the test fails
     return r
 
 
@@ -25,7 +28,8 @@ def test_the_sensor_is_silent_and_somebody_moves_the_block(cell):
     assert r["in_bin"] and r["recoveries"] >= 1
 
 
-def test_the_cup_doesnt_hold_twice(cell):
+@pytest.mark.parametrize("again", range(3))  # this once failed in one of a few runs
+def test_the_cup_doesnt_hold_twice(cell, again):
     r = trial(cell, kind="grasp", step="approach", count=2)
     assert r["in_bin"] and r["retries"] == 2
 

@@ -176,7 +176,7 @@ class Task : public rclcpp::Node {
       auto noticed = now();
       stop_arm();
       if (p == Problem::server) {
-        problem("the arm server is gone");
+        problem("the arm server doesn't answer");
         // An old server may still look alive for a while, so only an answer counts.
         if (!wait(25s, [&] { return answers(); })) throw Stop{PickPlace::Result::STOPPED, "the arm server didn't come back"};
       } else {
@@ -209,8 +209,11 @@ class Task : public rclcpp::Node {
     }
     auto r = done.get();
     if (r.code == rclcpp_action::ResultCode::SUCCEEDED) return Problem::none;
-    why = r.result ? r.result->why : "the arm server gave up";
-    return Problem::refused;
+    why = "the move ended with code " + std::to_string(static_cast<int>(r.code)) +
+          (r.result && !r.result->why.empty() ? ": " + r.result->why : "");
+    RCLCPP_WARN(get_logger(), "%s", why.c_str());
+    // An unknown state isn't an answer. Going to the same point again does no harm.
+    return r.code == rclcpp_action::ResultCode::UNKNOWN ? Problem::server : Problem::refused;
   }
 
   bool answers() {
