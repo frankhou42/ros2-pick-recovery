@@ -5,3 +5,4 @@ __pycache__/
 /logs/
 /out/
 *.log
+/page.png
