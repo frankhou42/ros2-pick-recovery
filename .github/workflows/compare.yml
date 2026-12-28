@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       what: {type: choice, options: [compare, bags], default: compare}
+      seed: {type: string, default: '2026', description: 'anything but 2026 is for development'}
+      trials: {type: string, default: '60'}
 permissions: {contents: read}
 jobs:
   run:
@@ -22,7 +24,7 @@ jobs:
           if [ "${{ inputs.what }}" = bags ]; then
             docker run --rm --init --network host -v $PWD/out:/ws/out pick-recovery python3 trials/record.py --out out
           else
-            docker run --rm --init --network host -e COMMIT=$GITHUB_SHA -v $PWD/out:/ws/out pick-recovery python3 trials/run.py --out out
+            docker run --rm --init --network host -e COMMIT=$GITHUB_SHA -v $PWD/out:/ws/out pick-recovery python3 trials/run.py --out out --seed ${{ inputs.seed }} --trials ${{ inputs.trials }}
           fi
       - if: always()
         uses: actions/upload-artifact@v4

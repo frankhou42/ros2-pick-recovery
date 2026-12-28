@@ -180,7 +180,7 @@ class Cell:
             "in_bin": in_bin, "says": r.outcome if r else "no answer", "why": r.why if r else "",
             "retries": r.retries if r else 0, "recoveries": r.recoveries if r else 0,
             "recovery_seconds": round(r.recovery_seconds, 2) if r else None,
-            "seconds": round(seconds, 1), "moved_without_heartbeat": round(n.moved_blind, 2),
+            "took": round(seconds, 1), "moved_without_heartbeat": round(n.moved_blind, 2),
             "dropped": dropped, "unsafe": n.moved_blind > 0 or dropped,
             "block_at_end": [round(v, 3) for v in n.block], "steps": list(n.steps),
         }  # fmt: skip

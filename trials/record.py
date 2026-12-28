@@ -33,7 +33,7 @@ def main() -> None:
             bag.send_signal(signal.SIGINT)
             bag.wait(20)
             assert r["in_bin"] and r["fault_happened"], r
-            print(name, r["seconds"], "s")
+            print(name, r["took"], "s")
 
 
 if __name__ == "__main__":
