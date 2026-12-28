@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick-and-place cell</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light dark; --back: light-dark(#f4f5f2, #15181a); --card: light-dark(#fff, #1f2427);
+    --ink: light-dark(#1b2023, #e9edee); --quiet: light-dark(#586166, #a3adb1); --line: light-dark(#c9cfd2, #3a4348);
+    --good: light-dark(#1b6b3f, #8edcae); --bad: light-dark(#a3261a, #ffb1a6);
+    font: 1rem/1.5 system-ui, sans-serif; background: var(--back); color: var(--ink); }
+  body { margin: 0 auto; max-width: 960px; padding: 24px 16px; }
+  h1 { font-size: 1.4rem; margin: 0 0 16px; } h2 { font-size: 1rem; margin: 0 0 8px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 0 0 12px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; min-width: 0; }
+  .big { font-size: 1.3rem; font-weight: 600; } .quiet { color: var(--quiet); font-size: .9rem; }
+  .good { color: var(--good); } .bad { color: var(--bad); }
+  table { border-collapse: collapse; width: 100%; } th, td { text-align: right; padding: 4px 8px 4px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; } thead th { border: 0; color: var(--quiet); font-weight: 400; }
+  ol { list-style: none; margin: 0; padding: 0; } li { border-top: 1px solid var(--line); padding: 4px 0; overflow-wrap: anywhere; }
+  .wide { overflow-x: auto; margin: 0 0 12px; }
+</style>
+</head>
+<body>
+<h1>Pick-and-place cell</h1>
+<div class="row">
+  <section><h2>Connection</h2><div class="big" id="link">Connecting…</div><div class="quiet" id="frames"></div></section>
+  <section><h2>Device heartbeat</h2><div class="big" id="heartbeat">–</div><div class="quiet" id="heartbeat-age"></div></section>
+  <section><h2>Block sensor</h2><div class="big" id="sensor">–</div><div class="quiet" id="sensor-age"></div></section>
+  <section><h2>Task</h2><div class="big" id="step">–</div><div class="quiet" id="holding"></div></section>
+</div>
+<section class="wide"><h2>Joints, as the device reports them over CAN</h2>
+  <table><thead><tr><th scope="col">Joint</th><th scope="col">Position</th><th scope="col">Speed</th><th scope="col">Motor</th></tr></thead><tbody id="joints"></tbody></table>
+</section>
+<section><h2>Events</h2><ol id="events"></ol></section>
+<script>
+const $ = (id) => document.getElementById(id)
+const NAMES = ['Shoulder pan', 'Shoulder lift', 'Elbow', 'Wrist 1', 'Wrist 2', 'Wrist 3']
+const STATES = { 0: 'starting', 4: 'stopped', 5: 'operational', 127: 'pre-operational' }
+function mark(id, ok, good, bad) {
+  $(id).textContent = ok ? '✓ ' + good : '✗ ' + bad
+  $(id).className = 'big ' + (ok ? 'good' : 'bad')
+}
+const age = (s) => (s < 0 ? 'nothing received yet' : `last one ${s.toFixed(1)} s ago`)
+function row(cells, tag = 'tr', cell = 'td') {
+  const r = document.createElement(tag)
+  for (const c of cells) r.appendChild(document.createElement(cell)).textContent = c
+  return r
+}
+let last = 0
+const live = new EventSource('/live')
+live.onmessage = (e) => {
+  const s = JSON.parse(e.data), h = s.health
+  last = Date.now()
+  mark('link', s.fresh, 'live', 'no health data')
+  $('step').textContent = s.step || 'idle'
+  $('holding').textContent = s.holding ? 'the cup holds the block' : 'the cup is empty'
+  $('events').replaceChildren(...s.events.map((x) => {
+    const li = document.createElement('li')
+    li.textContent = `${x.at.toFixed(1)} s  ${x.text}`
+    return li
+  }))
+  if (!h) return
+  mark('heartbeat', s.fresh && h.heartbeat_ok, STATES[h.state] ?? `state ${h.state}`, 'lost')
+  $('heartbeat-age').textContent = age(h.heartbeat_age)
+  mark('sensor', s.fresh && h.sensor_ok, 'sees the block', 'silent')
+  $('sensor-age').textContent = age(h.sensor_age)
+  $('frames').textContent = `${h.frames.toLocaleString('en-US')} CAN frames, ${h.bad_frames} bad`
+  $('joints').replaceChildren(...NAMES.map((n, i) => row([n, `${(h.position[i] * 57.2958).toFixed(1)}°`,
+    `${(h.velocity[i] * 57.2958).toFixed(1)}°/s`, `${h.temperature[i]} °C`])))
+}
+setInterval(() => { if (Date.now() - last > 1500) mark('link', false, '', last ? 'connection lost' : 'not connected') }, 500)
+</script>
+</body>
+</html>

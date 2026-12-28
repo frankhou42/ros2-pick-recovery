@@ -1,0 +1,12 @@
+---
+string PLACED=placed
+string STOPPED=stopped        # a safe stop: the arm stands still and says why
+string FAILED=failed
+string outcome
+string why
+int32 retries
+int32 recoveries
+float64 recovery_seconds      # time between noticing a problem and going on, all together
+---
+string step
+string problem

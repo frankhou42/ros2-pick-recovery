@@ -1,0 +1,8 @@
+# Moves the suction cup to a point, pointing down.
+geometry_msgs/Point target
+float64 speed                 # rad/s of the fastest joint
+---
+bool ok
+string why
+---
+float64 seconds_left

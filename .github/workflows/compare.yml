@@ -1,0 +1,30 @@
+# Started by hand: the comparison, or new bags. The files come back as an artifact.
+name: compare
+on:
+  workflow_dispatch:
+    inputs:
+      what: {type: choice, options: [compare, bags], default: compare}
+permissions: {contents: read}
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q linux-modules-extra-$(uname -r)
+          make can
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with: {context: ., load: true, tags: pick-recovery, cache-from: type=gha}
+      - run: |
+          mkdir -p out
+          if [ "${{ inputs.what }}" = bags ]; then
+            docker run --rm --init --network host -v $PWD/out:/ws/out pick-recovery python3 trials/record.py --out out
+          else
+            docker run --rm --init --network host -e COMMIT=$GITHUB_SHA -v $PWD/out:/ws/out pick-recovery python3 trials/run.py --out out
+          fi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "${{ inputs.what }}", path: out}
