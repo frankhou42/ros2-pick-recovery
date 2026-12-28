@@ -5,12 +5,14 @@ changes the limits or the decoding, these tests show what would have been notice
 at all.
 """
 
+import os
 import subprocess
 import time
 from pathlib import Path
 
 import pytest
 import rclpy
+from rclpy.executors import SingleThreadedExecutor
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 
@@ -34,10 +36,14 @@ def gaps(health, name):
 
 @pytest.mark.parametrize("bag", [b.parent for b in BAGS], ids=lambda b: b.name)
 def test_replay(bag):
-    rclpy.init(domain_id=77)  # apart from the cell of the other tests
-    env = {**__import__("os").environ, "ROS_DOMAIN_ID": "77"}
+    # Apart from the cell of the other tests: its own context and its own domain.
+    context = rclpy.Context()
+    rclpy.init(context=context, domain_id=77)
+    env = {**os.environ, "ROS_DOMAIN_ID": "77"}
     health, faults = [], []
-    node = Node("replay", parameter_overrides=[Parameter("use_sim_time", value=True)])
+    node = Node("replay", context=context, parameter_overrides=[Parameter("use_sim_time", value=True)])
+    executor = SingleThreadedExecutor(context=context)
+    executor.add_node(node)
     node.create_subscription(Health, "/health", health.append, 100)
     node.create_subscription(Fault, "/fault", faults.append, 10)
     monitor = subprocess.Popen(["ros2", "run", "cell", "health", "--ros-args", "-p",
@@ -47,12 +53,13 @@ def test_replay(bag):
         play = subprocess.Popen(["ros2", "bag", "play", str(bag), "--clock", "200", "--delay", "2"],
                                 env=env, stdout=subprocess.DEVNULL)  # fmt: skip
         while play.poll() is None:
-            rclpy.spin_once(node, timeout_sec=0.05)
+            executor.spin_once(timeout_sec=0.05)
     finally:
         subprocess.run(["pkill", "-f", "lib/cell/health.*use_sim_time:=true"])
         monitor.wait(10)
+        executor.shutdown()
         node.destroy_node()
-        rclpy.shutdown()
+        rclpy.shutdown(context=context)
     assert len(health) > 100
     assert health[-1].bad_frames <= 2
     lost = {Fault.HEARTBEAT: gaps(health, "heartbeat_ok"), Fault.SENSOR: gaps(health, "sensor_ok")}

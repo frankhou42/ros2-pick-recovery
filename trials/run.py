@@ -57,31 +57,43 @@ def main() -> None:
     p.add_argument("--can", default="vcan0")
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
-    plans, rows = schedule(a.seed, a.trials), {}
+    plans, rows, broken = schedule(a.seed, a.trials), {}, []
     started = datetime.now(UTC).isoformat(timespec="seconds")
     with (a.out / "trials.jsonl").open("w") as f:
         for mode, recovery in MODES.items():
             rows[mode] = []
-            with Cell(recovery, a.can, log=a.out / f"cell-{mode}.log") as cell:
-                for plan in plans:
-                    r = {"mode": mode, **cell.trial(plan)}
-                    rows[mode].append(r)
-                    f.write(json.dumps(r) + "\n")
-                    f.flush()
-                    print(mode, r["trial"], r["kind"], r.get("step", ""), "lasting" if r["lasting"] else "",
-                          "->", "in bin" if r["in_bin"] else "NOT in bin", r["says"], r["why"],
-                          "UNSAFE" if r["unsafe"] else "", flush=True)  # fmt: skip
+            cell = Cell(recovery, a.can, log=a.out / f"cell-{mode}.log").__enter__()
+            for plan in plans:
+                try:
+                    got = cell.trial(plan)
+                except (TimeoutError, RuntimeError) as e:
+                    # The trial before left a cell that can't go on. That is a result too.
+                    before = rows[mode][-1]["trial"] if rows[mode] else None
+                    broken.append({"mode": mode, "after_trial": before, "why": str(e)})
+                    print("the cell is started again:", broken[-1], flush=True)
+                    cell.__exit__()
+                    log = a.out / f"cell-{mode}-{len(broken)}.log"
+                    cell = Cell(recovery, a.can, log=log).__enter__()
+                    got = cell.trial(plan)
+                r = {"mode": mode, **got}
+                rows[mode].append(r)
+                f.write(json.dumps(r) + "\n")
+                f.flush()
+                print(mode, r["trial"], r["kind"], r.get("step", ""), "lasting" if r["lasting"] else "",
+                      "->", "in bin" if r["in_bin"] else "NOT in bin", r["says"], r["why"],
+                      "UNSAFE" if r["unsafe"] else "", flush=True)  # fmt: skip
+            cell.__exit__()
     missed = [f"{m} {x['trial']}" for m in rows for x in rows[m] if not x["fault_happened"]]
     commit = os.environ.get("COMMIT") or subprocess.run(
         ["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()  # fmt: skip
     (a.out / "manifest.json").write_text(json.dumps({
         "started": started, "finished": datetime.now(UTC).isoformat(timespec="seconds"),
         "commit": commit, "seed": a.seed, "trials_per_mode": a.trials, "can": a.can,
-        "trials_without_their_fault": missed, "cpus": os.cpu_count()}, indent=2) + "\n")  # fmt: skip
+        "trials_without_their_fault": missed, "cell_started_again": broken, "cpus": os.cpu_count()}, indent=2) + "\n")  # fmt: skip
     text = table(rows)
     (a.out / "table.md").write_text(text)
     print("\n" + text)
-    print("trials without their fault:", missed or "none")
+    print("trials without their fault:", missed or "none", "| cell started again:", broken or "never")
 
 
 if __name__ == "__main__":

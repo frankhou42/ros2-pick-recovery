@@ -5,7 +5,8 @@ from pathlib import Path
 import xacro
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
+from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction,
+                            SetEnvironmentVariable)
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -57,6 +58,9 @@ def nodes(context):
 
 def generate_launch_description():
     return LaunchDescription([
+        # Without shared memory: when a process was killed while it held a lock there, the next
+        # arm server sometimes hung at its start.
+        SetEnvironmentVariable("FASTDDS_BUILTIN_TRANSPORTS", "UDPv4"),
         DeclareLaunchArgument("can", default_value="vcan0", description="vcan0, or udp:7700"),
         DeclareLaunchArgument("recovery", default_value="true"),
         DeclareLaunchArgument("window", default_value="false", description="show Gazebo"),
