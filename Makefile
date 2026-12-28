@@ -2,6 +2,8 @@
 # Without vcan (Docker Desktop on a Mac): make test CAN=udp:7700
 .PHONY: image can demo test page compare bags
 CAN ?= vcan0
+TRIALS ?= 60
+SEED ?= 2026
 IMAGE = pick-recovery
 RUN = docker run --rm --init --network host -e CAN=$(CAN) -e COMMIT=$(shell git rev-parse HEAD)
 
@@ -27,7 +29,7 @@ page: image # the live page in a real browser; needs uv
 	uv run --no-project --with playwright python tests/page.py page.png; s=$$?; docker rm -f pick-cell 2> /dev/null; exit $$s
 
 compare: image
-	$(RUN) -v $(CURDIR)/results:/ws/results $(IMAGE) python3 trials/run.py --out results --can $(CAN)
+	$(RUN) -v $(CURDIR)/results:/ws/results $(IMAGE) python3 trials/run.py --out results --can $(CAN) --trials $(TRIALS) --seed $(SEED)
 
 bags: image
 	$(RUN) -v $(CURDIR)/bags:/ws/bags $(IMAGE) python3 trials/record.py --can $(CAN)
