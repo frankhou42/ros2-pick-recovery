@@ -30,7 +30,7 @@
   <section><h2>Block sensor</h2><div class="big" id="sensor">–</div><div class="quiet" id="sensor-age"></div></section>
   <section><h2>Task</h2><div class="big" id="step">–</div><div class="quiet" id="holding"></div></section>
 </div>
-<section class="wide"><h2>Joints, as the device reports them over CAN</h2>
+<section class="wide"><h2>Joints, as the device reports them over CAN<span id="old"></span></h2>
   <table><thead><tr><th scope="col">Joint</th><th scope="col">Position</th><th scope="col">Speed</th><th scope="col">Motor</th></tr></thead><tbody id="joints"></tbody></table>
 </section>
 <section><h2>Events</h2><ol id="events"></ol></section>
@@ -63,6 +63,7 @@ live.onmessage = (e) => {
   }))
   if (!h) return
   mark('heartbeat', s.fresh && h.heartbeat_ok, STATES[h.state] ?? `state ${h.state}`, 'lost')
+  $('old').textContent = s.fresh && h.heartbeat_ok ? '' : ' (last known values)'
   $('heartbeat-age').textContent = age(h.heartbeat_age)
   mark('sensor', s.fresh && h.sensor_ok, 'sees the block', 'silent')
   $('sensor-age').textContent = age(h.sensor_age)

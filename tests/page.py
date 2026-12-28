@@ -43,6 +43,7 @@ with sync_playwright() as p:
     expect(page.locator("#holding")).to_have_text("the cup holds the block")
     fault("heartbeat", 6)
     expect(page.locator("#heartbeat")).to_have_text("✗ lost", timeout=20_000)
+    expect(page.locator("#old")).to_have_text(" (last known values)")
     page.screenshot(path=sys.argv[1] if len(sys.argv) > 1 else "page.png")
     expect(page.locator("#heartbeat")).to_have_text("✓ operational", timeout=20_000)
     expect(page.locator("#step")).to_have_text("placed", timeout=60_000)
