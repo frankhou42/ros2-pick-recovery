@@ -113,6 +113,12 @@ def test_the_health_node_itself_stops(cell):
     assert r["in_bin"] and r["recoveries"] >= 1  # it can flicker when it wakes up
 
 
+def test_the_block_is_moved_while_the_cup_comes_down(cell):
+    r = trial(cell, kind="sensor", step="descend", after=0.05, seconds=3, move=[0.52, -0.14])
+    # It measures again before it grips; gripping where the block was would cost a retry.
+    assert r["in_bin"] and r["steps"].count("grip") == 1
+
+
 def test_the_block_is_lost_on_the_way(cell):
     drop = while_it_does(cell, "carry", lambda: cell.act(cell.node.cup, Grip.Goal(hold=False), 5))
     r = cell.trial({**BLOCK, "kind": "none"})
