@@ -16,7 +16,8 @@ def ros(*args: str) -> str:
 
 
 def fault(kind: str, seconds: int) -> None:
-    ros("topic", "pub", "--once", "/fault", "cell_interfaces/msg/Fault",
+    # -w 3: the device, the cup and the page all listen. Without it, some could miss the message.
+    ros("topic", "pub", "--once", "-w", "3", "/fault", "cell_interfaces/msg/Fault",
         f"{{kind: {kind}, seconds: {seconds}}}")  # fmt: skip
 
 
