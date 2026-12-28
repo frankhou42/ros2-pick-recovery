@@ -37,25 +37,38 @@ class ArmServer : public rclcpp::Node {
           for (size_t i = 0; i < m->name.size() && i < m->position.size(); ++i) now_[m->name[i]] = m->position[i];
         });
     controller_ = rclcpp_action::create_client<Follow>(this, "/joint_trajectory_controller/follow_joint_trajectory", group_);
+    start_ = create_wall_timer(50ms, [this] { offer_when_ready(); });
+  }
+
+ private:
+  // Offers the action only when a move can really start. A new process knows no joints, and its
+  // simulated clock reads 0 until the first message, so a move would seem to take minutes.
+  void offer_when_ready() {
+    {
+      std::lock_guard lock(mutex_);
+      if (chain_.getNrOfJoints() != 6 || now().nanoseconds() == 0) return;
+      for (auto& name : kJoints)
+        if (!now_.count(name)) return;
+    }
+    if (!controller_->action_server_is_ready()) return;
+    start_->cancel();
     server_ = rclcpp_action::create_server<MoveTo>(
         this, "/arm/move_to",
-        [this](const rclcpp_action::GoalUUID&, std::shared_ptr<const MoveTo::Goal> g) {
+        [](const rclcpp_action::GoalUUID&, std::shared_ptr<const MoveTo::Goal> g) {
           bool ok = g->speed > 0 && g->speed <= 2 && std::isfinite(g->target.x + g->target.y + g->target.z);
           return ok ? rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE : rclcpp_action::GoalResponse::REJECT;
         },
         [](std::shared_ptr<Goal>) { return rclcpp_action::CancelResponse::ACCEPT; },
         [this](std::shared_ptr<Goal> g) { std::thread([this, g] { run(g); }).detach(); },
         rcl_action_server_get_default_options(), group_);
+    RCLCPP_INFO(get_logger(), "ready");
   }
 
- private:
   void model(const std::string& xml) {
     KDL::Tree tree;
     std::lock_guard lock(mutex_);
     if (!kdl_parser::treeFromString(xml, tree) || !tree.getChain("world", "cup", chain_))
       RCLCPP_ERROR(get_logger(), "the robot model can't be used");
-    else
-      RCLCPP_INFO(get_logger(), "ready, %u joints", chain_.getNrOfJoints());
   }
 
   // The nearest joint angles that put the cup there, pointing down.
@@ -97,11 +110,7 @@ class ArmServer : public rclcpp::Node {
     KDL::JntArray from(6), to(6);
     {
       std::lock_guard lock(mutex_);
-      if (chain_.getNrOfJoints() != 6) return end(false, "no robot model yet");
-      for (unsigned i = 0; i < 6; ++i) {
-        if (!now_.count(kJoints[i])) return end(false, "no joint states yet");
-        from(i) = now_[kJoints[i]];
-      }
+      for (unsigned i = 0; i < 6; ++i) from(i) = now_[kJoints[i]];
       if (!solve(goal->get_goal()->target, from, to)) return end(false, "the arm can't reach this point");
     }
     double far = 0;
@@ -149,6 +158,7 @@ class ArmServer : public rclcpp::Node {
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joints_;
   rclcpp_action::Client<Follow>::SharedPtr controller_;
   rclcpp_action::Server<MoveTo>::SharedPtr server_;
+  rclcpp::TimerBase::SharedPtr start_;
 };
 
 int main(int argc, char** argv) {

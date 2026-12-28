@@ -158,6 +158,26 @@ def test_the_arm_refuses_what_it_cant_reach(cell):
 
 
 def test_the_cup_holds_only_what_it_touches(cell):
+    cell.act(cell.node.cup, Grip.Goal(hold=False), 5)  # the test before leaves the block in the cup
     cell.until(cell.home, 60, "the arm")
+    cell.put_block(*BLOCK["block"])
     r = cell.act(cell.node.cup, Grip.Goal(hold=True), 5)
     assert not r.ok and "isn't on the block" in r.why
+
+
+@pytest.mark.parametrize("again", range(5))
+def test_a_new_arm_server_is_right_from_its_first_answer(cell, again):
+    """It used to answer before it knew the time, and then gave up on its first move."""
+    cell.until(cell.home, 60, "the arm")
+    subprocess.run(["pkill", "-9", "-f", "lib/cell/arm_server"], check=True)
+    time.sleep(1)
+    answers = []
+
+    def first_answer():
+        goal = MoveTo.Goal(target=Point(x=0.4, y=-0.1 - 0.05 * again, z=0.3), speed=1.0)
+        r = cell.act(cell.node.arm, goal, 10)
+        answers.append(r)
+        return r is not None
+
+    cell.until(first_answer, 40, "the new arm server")
+    assert answers[-1].ok, answers[-1].why

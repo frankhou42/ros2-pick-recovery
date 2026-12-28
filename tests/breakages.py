@@ -25,6 +25,7 @@ BREAKAGES = {
                              "false ? rclcpp_action::GoalResponse::REJECT"),
     "server-silence-ignored": (TASK, "if (quiet > (recovery_ ? 1s : 15s)) return Problem::server;", "(void)quiet;"),
     "arm-ignores-cancel": ("src/arm_server.cpp", "        controller_->async_cancel_goal(handle);\n        done.wait_for(1s);\n", ""),
+    "server-ready-too-early": ("src/arm_server.cpp", " || now().nanoseconds() == 0", ""),
     "cup-holds-from-anywhere": ("scripts/cell_io.py", "if side > 0.018 or abs(gap) > 0.012:", "if False:"),
     "dashboard-shows-old-values-as-live": ("scripts/dashboard.py", "time.monotonic() - self.health_at < 1", "True"),
 }  # fmt: skip

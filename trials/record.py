@@ -33,6 +33,8 @@ def main() -> None:
             bag.send_signal(signal.SIGINT)
             bag.wait(20)
             assert r["in_bin"] and r["fault_happened"], r
+            # A slow computer can delay a heartbeat by itself. Such a run is no use as a fixture.
+            assert r["recoveries"] == (plan["kind"] != "none"), r
             print(name, r["took"], "s")
 
 
